@@ -156,7 +156,7 @@ if (productCards.length > 0) {
 // -----------------------------------------------------
 // PART 4: BACKEND AUTHENTICATION AND ACCOUNT NAVIGATION
 // -----------------------------------------------------
-const API_BASE_URL = "http://localhost:5000/api";
+const API_BASE_URL = "https://rice-trading-production-4eeee133.up.railway.app/api";
 const AUTH_TOKEN_KEY = "rice_auth_token";
 
 // Remove credentials from the previous browser-only demo account system.
