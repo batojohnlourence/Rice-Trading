@@ -13,9 +13,9 @@
             <a href="index.html"><img src="images/logo.png" alt="5man's Rice Trading logo" class="logo"></a>
             <nav>
                 <a href="index.html">Home</a>
-                <a href="about.html">About</a>
                 <a href="product.html">Product</a>
                 <a href="contact.html">Contact</a>
+                <a href="about.html">About</a>
             </nav>
             <div class="account-menu">
                 <a href="login.html" class="btn account-login hidden">Log In</a>
@@ -48,27 +48,80 @@
 
                 <div class="contact-box">
                     <h2>Ask About This Product</h2>
-                    <p class="inquiry-intro">Log in before submitting an inquiry. Your selected product and form details will be kept while you sign in.</p>
+                    <p class="inquiry-intro">Your profile details will be used for this inquiry. <a id="edit-inquiry-profile" href="profile.html">Edit My Profile</a></p>
+                    <p class="form-message" id="inquiry-profile-note" role="status" aria-live="polite"></p>
                     <form id="inquiry-form">
                         <div class="form-group">
                             <label for="inquiry-name">Full Name</label>
-                            <input type="text" id="inquiry-name" required maxlength="100" autocomplete="name">
+                            <input type="text" id="inquiry-name" readonly aria-required="true" maxlength="100" autocomplete="name">
                         </div>
                         <div class="form-group">
                             <label for="inquiry-email">Email Address</label>
-                            <input type="email" id="inquiry-email" required maxlength="254" autocomplete="email">
+                            <input type="email" id="inquiry-email" readonly aria-required="true" maxlength="254" autocomplete="email">
                         </div>
                         <div class="form-group">
                             <label for="inquiry-phone">Contact Number</label>
-                            <input type="tel" id="inquiry-phone" required maxlength="50" autocomplete="tel">
+                            <input type="tel" id="inquiry-phone" readonly aria-required="true" maxlength="50" autocomplete="tel">
                         </div>
                         <div class="form-group">
-                            <label for="inquiry-quantity">Quantity Interested In</label>
-                            <input type="text" id="inquiry-quantity" required maxlength="100" placeholder="For example, 25 kg">
+                            <label for="inquiry-quantity">Quantity Interested</label>
+                            <select id="inquiry-quantity" required>
+                                <option value="" selected disabled>Select quantity</option>
+                                <option value="1 kg">1 kg</option>
+                                <option value="2 kg">2 kg</option>
+                                <option value="3 kg">3 kg</option>
+                                <option value="4 kg">4 kg</option>
+                                <option value="5 kg">5 kg</option>
+                                <option value="6 kg">6 kg</option>
+                                <option value="7 kg">7 kg</option>
+                                <option value="8 kg">8 kg</option>
+                                <option value="9 kg">9 kg</option>
+                                <option value="10 kg">10 kg</option>
+                                <option value="11 kg">11 kg</option>
+                                <option value="12 kg">12 kg</option>
+                                <option value="13 kg">13 kg</option>
+                                <option value="14 kg">14 kg</option>
+                                <option value="15 kg">15 kg</option>
+                                <option value="16 kg">16 kg</option>
+                                <option value="17 kg">17 kg</option>
+                                <option value="18 kg">18 kg</option>
+                                <option value="19 kg">19 kg</option>
+                                <option value="20 kg">20 kg</option>
+                                <option value="21 kg">21 kg</option>
+                                <option value="22 kg">22 kg</option>
+                                <option value="23 kg">23 kg</option>
+                                <option value="24 kg">24 kg</option>
+                                <option value="25 kg">25 kg</option>
+                                <option value="26 kg">26 kg</option>
+                                <option value="27 kg">27 kg</option>
+                                <option value="28 kg">28 kg</option>
+                                <option value="29 kg">29 kg</option>
+                                <option value="30 kg">30 kg</option>
+                                <option value="31 kg">31 kg</option>
+                                <option value="32 kg">32 kg</option>
+                                <option value="33 kg">33 kg</option>
+                                <option value="34 kg">34 kg</option>
+                                <option value="35 kg">35 kg</option>
+                                <option value="36 kg">36 kg</option>
+                                <option value="37 kg">37 kg</option>
+                                <option value="38 kg">38 kg</option>
+                                <option value="39 kg">39 kg</option>
+                                <option value="40 kg">40 kg</option>
+                                <option value="41 kg">41 kg</option>
+                                <option value="42 kg">42 kg</option>
+                                <option value="43 kg">43 kg</option>
+                                <option value="44 kg">44 kg</option>
+                                <option value="45 kg">45 kg</option>
+                                <option value="46 kg">46 kg</option>
+                                <option value="47 kg">47 kg</option>
+                                <option value="48 kg">48 kg</option>
+                                <option value="49 kg">49 kg</option>
+                                <option value="50 kg">50 kg</option>
+                            </select>
                         </div>
                         <div class="form-group">
                             <label for="inquiry-message">Message / Additional Questions</label>
-                            <textarea id="inquiry-message" rows="5" required maxlength="2500"></textarea>
+                            <textarea id="inquiry-message" rows="5" maxlength="2500" placeholder="Optional"></textarea>
                         </div>
                         <button type="submit" class="btn" id="inquiry-submit">Send Inquiry</button>
                         <p class="form-message" id="inquiry-note" role="status" aria-live="polite"></p>

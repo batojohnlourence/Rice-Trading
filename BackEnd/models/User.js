@@ -41,6 +41,11 @@ const userSchema = new mongoose.Schema(
             default: ""
         },
 
+        profilePicture: {
+            type: String,
+            default: ""
+        },
+
         role: {
             type: String,
             enum: ["customer", "admin"],
@@ -64,6 +69,18 @@ const userSchema = new mongoose.Schema(
         },
 
         sessionExpiresAt: {
+            type: Date,
+            default: null,
+            select: false
+        },
+
+        passwordResetTokenHash: {
+            type: String,
+            default: null,
+            select: false
+        },
+
+        passwordResetExpiresAt: {
             type: Date,
             default: null,
             select: false

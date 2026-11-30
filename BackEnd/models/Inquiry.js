@@ -18,9 +18,13 @@ const inquirySchema = new mongoose.Schema(
 
         message: {
             type: String,
-            required: true,
-            trim: true
+            default: "",
+            trim: true,
+            maxlength: 3000
         },
+
+        contactNumber: { type: String, trim: true, maxlength: 50, default: "" },
+        quantity: { type: String, trim: true, maxlength: 100, default: "" },
 
         product: {
             type: String,
@@ -36,9 +40,11 @@ const inquirySchema = new mongoose.Schema(
 
         status: {
             type: String,
-            enum: ["New", "In Progress", "Resolved"],
+            enum: ["New", "In Progress", "Resolved", "Cancelled"],
             default: "New"
-        }
+        },
+
+        cancellationReason: { type: String, trim: true, maxlength: 500, default: "" }
     },
     {
         timestamps: true

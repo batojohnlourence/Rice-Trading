@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -42,7 +43,6 @@
 
     <section class="section section-gray">
         <div class="container">
-
             <div class="contact-layout">
 
                 <!-- ===== LEFT: CONTACT DETAILS AND FORM ===== -->
@@ -63,19 +63,23 @@
                     </div>
 
                     <h2 style="margin-top: 25px;">Send Us a Message</h2>
+
                     <form id="contact-form">
                         <div class="form-group">
-                            <label for="contact-name">Your Name</label>
-                            <input type="text" id="contact-name" required>
+                            <label for="contact-name">Name:</label>
+                            <input type="text" id="contact-name" readonly required autocomplete="name">
                         </div>
+
                         <div class="form-group">
-                            <label for="contact-email">Your Email</label>
-                            <input type="email" id="contact-email" required>
+                            <label for="contact-email">Email:</label>
+                            <input type="email" id="contact-email" readonly required autocomplete="email">
                         </div>
+
                         <div class="form-group">
                             <label for="contact-message">Message</label>
-                            <textarea id="contact-message" rows="5" required></textarea>
+                            <textarea id="contact-message" rows="5"></textarea>
                         </div>
+
                         <button type="submit" class="btn">Send Message</button>
                         <p class="form-message" id="contact-note"></p>
                     </form>

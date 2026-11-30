@@ -13,9 +13,9 @@
             <a href="index.html"><img src="images/logo.png" alt="5man's Rice Trading logo" class="logo"></a>
             <nav>
                 <a href="index.html">Home</a>
-                <a href="about.html">About</a>
                 <a href="product.html">Product</a>
                 <a href="contact.html">Contact</a>
+                <a href="about.html">About</a>
             </nav>
             <div class="account-menu">
                 <a href="login.html" class="btn account-login hidden">Log In</a>
@@ -46,6 +46,22 @@
             </div>
         </div>
     </section>
+
+    <dialog id="cancel-inquiry-dialog" class="cancel-inquiry-dialog">
+        <form id="cancel-inquiry-form" method="dialog">
+            <h2>Cancel Inquiry</h2>
+            <p>Please tell us why you are cancelling this inquiry.</p>
+            <div class="form-group">
+                <label for="cancellation-reason">Cancellation Reason</label>
+                <textarea id="cancellation-reason" rows="4" maxlength="500" required></textarea>
+            </div>
+            <p id="cancel-inquiry-note" class="form-message" role="alert"></p>
+            <div class="dialog-actions">
+                <button type="button" class="btn btn-outline" id="cancel-inquiry-close">Cancel</button>
+                <button type="submit" class="btn" id="confirm-inquiry-cancel">Confirm Cancellation</button>
+            </div>
+        </form>
+    </dialog>
 
     <footer>
         <div class="container footer-inner">

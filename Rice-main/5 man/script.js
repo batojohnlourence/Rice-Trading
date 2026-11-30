@@ -154,20 +154,6 @@ if (productCards.length > 0) {
 
 
 // -----------------------------------------------------
-// PART 3: GENERAL CONTACT FORM
-// -----------------------------------------------------
-const contactForm = document.getElementById("contact-form");
-if (contactForm) {
-    contactForm.addEventListener("submit", function (event) {
-        event.preventDefault();
-        const note = document.getElementById("contact-note");
-        note.textContent = "Thank you! Your message was received. We will contact you soon.";
-        note.classList.remove("error");
-        contactForm.reset();
-    });
-}
-
-// -----------------------------------------------------
 // PART 4: BACKEND AUTHENTICATION AND ACCOUNT NAVIGATION
 // -----------------------------------------------------
 const API_BASE_URL = "http://localhost:5000/api";
@@ -197,11 +183,23 @@ async function apiRequest(endpoint, options = {}) {
         ...options,
         headers
     });
-    const data = await response.json().catch(() => ({}));
+    const responseText = await response.text();
+    let data = {};
+    let invalidJson = false;
+    if (responseText) {
+        try {
+            data = JSON.parse(responseText);
+        } catch {
+            invalidJson = true;
+        }
+    }
     if (!response.ok) {
-        const error = new Error(data.message || "The request could not be completed.");
+        const error = new Error(data.message || `Request failed (${response.status} ${response.statusText}).`);
         error.status = response.status;
         throw error;
+    }
+    if (invalidJson || responseText && (data === null || typeof data !== "object")) {
+        throw new Error("The server returned an invalid response.");
     }
     return data;
 }
@@ -302,6 +300,58 @@ async function initializeAccountNavigation() {
 const accountReady = initializeAccountNavigation();
 
 // -----------------------------------------------------
+// PART 4A: AUTHENTICATED CONTACT FORM
+// -----------------------------------------------------
+const contactForm = document.getElementById("contact-form");
+if (contactForm) {
+    const contactName = document.getElementById("contact-name");
+    const contactEmail = document.getElementById("contact-email");
+    const note = document.getElementById("contact-note");
+    const submitButton = contactForm.querySelector('button[type="submit"]');
+    const contactLoginUrl = `login.html?return=${encodeURIComponent("contact.html")}`;
+    let contactProfile = null;
+
+    document.querySelectorAll(".account-login").forEach((link) => {
+        link.href = contactLoginUrl;
+    });
+
+    submitButton.disabled = true;
+    accountReady.then((user) => {
+        if (!user) {
+            if (!getAuthToken()) {
+                window.location.replace(contactLoginUrl);
+            } else {
+                note.textContent = "Unable to load your profile details. Please try again.";
+                note.classList.add("error");
+            }
+            return;
+        }
+
+        contactProfile = user;
+        contactName.value = user.displayName || "";
+        contactEmail.value = user.email || "";
+        submitButton.disabled = false;
+    });
+
+    contactForm.addEventListener("submit", function (event) {
+        event.preventDefault();
+        if (!getAuthToken()) {
+            clearAuthToken();
+            window.location.replace(contactLoginUrl);
+            return;
+        }
+        if (!contactProfile) return;
+
+        note.textContent = "Thank you for your message. This is a local confirmation; the message has not been sent.";
+        note.classList.remove("error");
+        note.classList.add("success");
+        contactForm.reset();
+        contactName.value = contactProfile.displayName || "";
+        contactEmail.value = contactProfile.email || "";
+    });
+}
+
+// -----------------------------------------------------
 // PART 5: LOGIN AND REGISTRATION
 // -----------------------------------------------------
 const loginForm = document.getElementById("login-form");
@@ -320,7 +370,7 @@ document.querySelectorAll("[data-password-toggle]").forEach((toggle) => {
 
 function postLoginDestination() {
     const target = new URLSearchParams(window.location.search).get("return") || "";
-    if (target === "my-inquiries.html") {
+    if (target === "my-inquiries.html" || target === "contact.html") {
         return target;
     }
 
@@ -474,6 +524,80 @@ if (loginForm && signupForm) {
 }
 
 // -----------------------------------------------------
+// PASSWORD RECOVERY
+// -----------------------------------------------------
+const forgotPasswordForm = document.getElementById("forgot-password-form");
+if (forgotPasswordForm) {
+    const note = document.getElementById("forgot-password-note");
+    const button = document.getElementById("forgot-password-submit");
+    forgotPasswordForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        button.disabled = true;
+        button.textContent = "Sending...";
+        note.classList.remove("error", "success");
+        note.textContent = "Requesting password reset...";
+        try {
+            const result = await apiRequest("/users/forgot-password", {
+                method: "POST",
+                body: JSON.stringify({ email: document.getElementById("forgot-email").value.trim() })
+            });
+            note.textContent = result.message;
+            note.classList.add("success");
+            forgotPasswordForm.reset();
+        } catch (error) {
+            note.textContent = error.message || "Unable to request a password reset.";
+            note.classList.add("error");
+        } finally {
+            button.disabled = false;
+            button.textContent = "Send Reset Link";
+        }
+    });
+}
+
+const resetPasswordForm = document.getElementById("reset-password-form");
+if (resetPasswordForm) {
+    const note = document.getElementById("reset-password-note");
+    const button = document.getElementById("reset-password-submit");
+    const token = new URLSearchParams(window.location.search).get("token") || "";
+    if (!/^[a-f\d]{64}$/i.test(token)) {
+        note.textContent = "This password reset link is invalid or has expired.";
+        note.classList.add("error");
+        button.disabled = true;
+    }
+
+    resetPasswordForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const password = document.getElementById("reset-password").value;
+        const confirmation = document.getElementById("reset-password-confirm").value;
+        if (password !== confirmation) {
+            note.textContent = "The passwords do not match.";
+            note.classList.add("error");
+            return;
+        }
+        button.disabled = true;
+        button.textContent = "Resetting...";
+        note.classList.remove("error", "success");
+        note.textContent = "Resetting your password...";
+        try {
+            const result = await apiRequest("/users/reset-password", {
+                method: "POST",
+                body: JSON.stringify({ token, password })
+            });
+            note.textContent = result.message;
+            note.classList.add("success");
+            resetPasswordForm.reset();
+            button.disabled = true;
+        } catch (error) {
+            note.textContent = error.message || "Unable to reset your password.";
+            note.classList.add("error");
+            button.disabled = false;
+        } finally {
+            button.textContent = "Reset Password";
+        }
+    });
+}
+
+// -----------------------------------------------------
 // PART 6: PROTECTED PROFILE PAGE
 // -----------------------------------------------------
 const profileForm = document.getElementById("profile-form");
@@ -487,9 +611,61 @@ function formatDate(isoString) {
 
 if (profileForm) {
     const note = document.getElementById("profile-note");
+    const pictureInput = document.getElementById("profile-picture");
+    const pictureNote = document.getElementById("picture-note");
+    const avatar = document.getElementById("profile-avatar");
+    const avatarImage = document.getElementById("profile-avatar-image");
+    let pendingProfilePicture = null;
+    const profileReturn = new URLSearchParams(window.location.search).get("return") || "";
+    const inquiryReturnMatch = profileReturn.match(/^inquire\.html\?product=(jasmine|black|grain|glutinous|kuhako)$/i);
+    const safeInquiryReturn = inquiryReturnMatch
+        ? `inquire.html?product=${inquiryReturnMatch[1].toLowerCase()}`
+        : "";
+
+    function showProfilePicture(profilePicture, displayName) {
+        if (profilePicture) {
+            avatar.classList.add("hidden");
+            avatarImage.classList.remove("hidden");
+            avatarImage.src = profilePicture;
+            avatarImage.alt = `${displayName} profile picture`;
+        } else {
+            avatarImage.classList.add("hidden");
+            avatar.classList.remove("hidden");
+            avatar.textContent = displayName.charAt(0).toUpperCase();
+        }
+    }
+
+    async function resizeProfileImage(file) {
+        if (!["image/jpeg", "image/png", "image/webp"].includes(file.type)) {
+            throw new Error("Please select a JPG, PNG, or WebP image.");
+        }
+        if (file.size > 5 * 1024 * 1024) {
+            throw new Error("The selected image must be 5 MB or smaller.");
+        }
+        const source = URL.createObjectURL(file);
+        try {
+            const image = await new Promise((resolve, reject) => {
+                const loaded = new Image();
+                loaded.onload = () => resolve(loaded);
+                loaded.onerror = () => reject(new Error("Unable to read the selected image."));
+                loaded.src = source;
+            });
+            const maxSize = 600;
+            const scale = Math.min(1, maxSize / Math.max(image.width, image.height));
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.max(1, Math.round(image.width * scale));
+            canvas.height = Math.max(1, Math.round(image.height * scale));
+            const context = canvas.getContext("2d");
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+            return canvas.toDataURL("image/jpeg", 0.82);
+        } finally {
+            URL.revokeObjectURL(source);
+        }
+    }
+
     const populateProfile = (user) => {
         const displayName = user.displayName || user.username;
-        document.getElementById("profile-avatar").textContent = displayName.charAt(0).toUpperCase();
+        showProfilePicture(user.profilePicture, displayName);
         document.getElementById("profile-title").textContent = displayName;
         document.getElementById("profile-username").textContent = `@${user.username}`;
         document.getElementById("stat-member").textContent = formatDate(user.createdAt);
@@ -500,6 +676,50 @@ if (profileForm) {
         document.getElementById("profile-phone").value = user.phone || "";
         document.getElementById("profile-address").value = user.address || "";
     };
+
+    if (pictureInput) {
+        pictureInput.addEventListener("change", async () => {
+            const file = pictureInput.files && pictureInput.files[0];
+            if (!file) return;
+            pictureNote.textContent = "Preparing preview...";
+            pictureNote.classList.remove("error", "success");
+            try {
+                pendingProfilePicture = await resizeProfileImage(file);
+                avatar.classList.add("hidden");
+                avatarImage.classList.remove("hidden");
+                avatarImage.src = pendingProfilePicture;
+                pictureNote.textContent = "Preview ready. Save to update your profile.";
+            } catch (error) {
+                pendingProfilePicture = null;
+                pictureNote.textContent = error.message;
+                pictureNote.classList.add("error");
+            }
+        });
+    }
+
+    const removePictureButton = document.getElementById("remove-picture");
+    if (removePictureButton) {
+        removePictureButton.addEventListener("click", async () => {
+            removePictureButton.disabled = true;
+            pictureNote.textContent = "Removing profile picture...";
+            try {
+                const data = await apiRequest("/users/me", {
+                    method: "PATCH",
+                    body: JSON.stringify({ profilePicture: "" })
+                });
+                pendingProfilePicture = null;
+                populateProfile(data.user);
+                pictureInput.value = "";
+                pictureNote.textContent = "Profile picture removed.";
+                pictureNote.classList.add("success");
+            } catch (error) {
+                pictureNote.textContent = error.message;
+                pictureNote.classList.add("error");
+            } finally {
+                removePictureButton.disabled = false;
+            }
+        });
+    }
 
     (async () => {
         try {
@@ -530,11 +750,17 @@ if (profileForm) {
                     displayName: document.getElementById("profile-name").value.trim(),
                     email: document.getElementById("profile-email").value.trim(),
                     phone: document.getElementById("profile-phone").value.trim(),
-                    address: document.getElementById("profile-address").value.trim()
+                    address: document.getElementById("profile-address").value.trim(),
+                    ...(pendingProfilePicture ? { profilePicture: pendingProfilePicture } : {})
                 })
             });
+            pendingProfilePicture = null;
             populateProfile(data.user);
             note.textContent = data.message;
+            if (safeInquiryReturn) {
+                window.location.replace(safeInquiryReturn);
+                return;
+            }
         } catch (error) {
             note.textContent = error.message;
             note.classList.add("error");
@@ -557,9 +783,14 @@ const inquiryForm = document.getElementById("inquiry-form");
 if (inquiryForm) {
     const productPanel = document.getElementById("inquiry-product");
     const note = document.getElementById("inquiry-note");
+    const profileNote = document.getElementById("inquiry-profile-note");
+    const profileLink = document.getElementById("edit-inquiry-profile");
     const submitButton = document.getElementById("inquiry-submit");
     const selectedSlug = new URLSearchParams(window.location.search).get("product");
     let selectedProduct = null;
+    let profileUser = null;
+    let profileLoaded = false;
+    let profileComplete = false;
     let submittingInquiry = false;
     let checkingInquirySession = false;
     submitButton.disabled = true;
@@ -575,9 +806,6 @@ if (inquiryForm) {
     const saveInquiryDraft = () => {
         const draft = {
             product: selectedSlug,
-            name: document.getElementById("inquiry-name").value,
-            email: document.getElementById("inquiry-email").value,
-            phone: document.getElementById("inquiry-phone").value,
             quantity: document.getElementById("inquiry-quantity").value,
             message: document.getElementById("inquiry-message").value
         };
@@ -594,16 +822,16 @@ if (inquiryForm) {
         note.classList.add("error");
     };
 
-    inquiryForm.addEventListener("input", () => {
-        if (!getAuthToken()) saveInquiryDraft();
-    });
+    const profileReturnTarget = `inquire.html?product=${encodeURIComponent(selectedSlug || "")}`;
+    profileLink.href = `profile.html?return=${encodeURIComponent(profileReturnTarget)}`;
+    profileLink.addEventListener("click", saveInquiryDraft);
+
+    inquiryForm.addEventListener("input", saveInquiryDraft);
+    inquiryForm.addEventListener("change", saveInquiryDraft);
 
     try {
         const savedDraft = JSON.parse(sessionStorage.getItem("rice_inquiry_draft") || "null");
         if (savedDraft && savedDraft.product === selectedSlug) {
-            document.getElementById("inquiry-name").value = savedDraft.name || "";
-            document.getElementById("inquiry-email").value = savedDraft.email || "";
-            document.getElementById("inquiry-phone").value = savedDraft.phone || "";
             document.getElementById("inquiry-quantity").value = savedDraft.quantity || "";
             document.getElementById("inquiry-message").value = savedDraft.message || "";
             sessionStorage.removeItem("rice_inquiry_draft");
@@ -611,6 +839,31 @@ if (inquiryForm) {
     } catch (error) {
         console.error("Unable to restore inquiry details:", error);
     }
+
+    accountReady.then((user) => {
+        profileLoaded = true;
+        if (!user) {
+            profileNote.textContent = "Log in to load your profile information before submitting an inquiry.";
+            submitButton.disabled = !selectedProduct;
+            return;
+        }
+        profileUser = user;
+        document.getElementById("inquiry-name").value = user.displayName || "";
+        document.getElementById("inquiry-email").value = user.email || "";
+        document.getElementById("inquiry-phone").value = user.phone || "";
+        const missing = [];
+        if (!user.displayName || !user.displayName.trim()) missing.push("full name");
+        if (!user.email || !user.email.trim()) missing.push("email address");
+        if (!user.phone || !user.phone.trim()) missing.push("contact number");
+        profileComplete = missing.length === 0;
+        if (profileComplete) {
+            profileNote.textContent = "";
+        } else {
+            profileNote.textContent = `Complete your ${missing.join(", ")} in My Profile before submitting. Your selected product and inquiry details will be saved.`;
+            profileNote.classList.add("error");
+        }
+        submitButton.disabled = !selectedProduct;
+    });
 
     const showProductError = (message) => {
         productPanel.textContent = message;
@@ -637,7 +890,7 @@ if (inquiryForm) {
                 const description = document.createElement("p");
                 description.textContent = product.description;
                 productPanel.append(image, title, price, description);
-                submitButton.disabled = false;
+                submitButton.disabled = !profileLoaded;
             })
             .catch((error) => showProductError(error.message));
     }
@@ -650,6 +903,11 @@ if (inquiryForm) {
             checkingInquirySession = false;
             if (!user) {
                 requireLogin();
+                return;
+            }
+            if (!profileComplete) {
+                profileNote.classList.add("error");
+                profileNote.textContent = "Complete your full name, email address, and contact number in My Profile before submitting.";
                 return;
             }
             inquiryForm.requestSubmit(submitButton);
@@ -669,23 +927,32 @@ if (inquiryForm) {
         note.classList.remove("error");
         note.textContent = "";
 
-        const phone = document.getElementById("inquiry-phone").value.trim();
         const quantity = document.getElementById("inquiry-quantity").value.trim();
         const questions = document.getElementById("inquiry-message").value.trim();
-        const message = `Contact number: ${phone}\nQuantity interested in: ${quantity}\n\n${questions}`;
+        if (!profileComplete) {
+            profileNote.classList.add("error");
+            profileNote.textContent = "Complete your full name, email address, and contact number in My Profile before submitting.";
+            submittingInquiry = false;
+            submitButton.disabled = false;
+            submitButton.textContent = "Send Inquiry";
+            return;
+        }
 
         try {
             const result = await apiRequest("/inquiries", {
                 method: "POST",
                 body: JSON.stringify({
-                    name: document.getElementById("inquiry-name").value.trim(),
-                    email: document.getElementById("inquiry-email").value.trim(),
-                    message,
-                    product: selectedProduct.slug
+                    message: questions,
+                    product: selectedProduct.slug,
+                    quantity
                 })
             });
             note.textContent = result.message || "Your inquiry was submitted successfully.";
             inquiryForm.reset();
+            sessionStorage.removeItem("rice_inquiry_draft");
+            document.getElementById("inquiry-name").value = profileUser.displayName;
+            document.getElementById("inquiry-email").value = profileUser.email;
+            document.getElementById("inquiry-phone").value = profileUser.phone;
         } catch (error) {
             if (error.status === 401) {
                 clearAuthToken();
@@ -696,7 +963,7 @@ if (inquiryForm) {
             note.classList.add("error");
         } finally {
             submittingInquiry = false;
-            submitButton.disabled = !selectedProduct;
+            submitButton.disabled = !selectedProduct || !profileLoaded;
             submitButton.textContent = "Send Inquiry";
         }
     });
@@ -709,8 +976,17 @@ const inquiriesList = document.getElementById("inquiries-list");
 if (inquiriesList) {
     const note = document.getElementById("inquiries-note");
     const loginTarget = `login.html?return=${encodeURIComponent("my-inquiries.html")}`;
+    const dialog = document.getElementById("cancel-inquiry-dialog");
+    const cancelForm = document.getElementById("cancel-inquiry-form");
+    const reasonInput = document.getElementById("cancellation-reason");
+    const cancelNote = document.getElementById("cancel-inquiry-note");
+    const confirmButton = document.getElementById("confirm-inquiry-cancel");
+    let cancelInquiryId = null;
+    let cancelling = false;
+    let inquiryCache = [];
 
     const renderInquiries = (inquiries) => {
+        inquiryCache = inquiries;
         inquiriesList.replaceChildren();
         if (inquiries.length === 0) {
             note.textContent = "You have not submitted any product inquiries yet.";
@@ -732,11 +1008,96 @@ if (inquiriesList) {
             meta.append(date, status);
             const message = document.createElement("p");
             message.className = "inquiry-history-message";
-            message.textContent = inquiry.message;
+            message.textContent = inquiry.message || "No additional questions.";
             card.append(heading, meta, message);
+
+            if (inquiry.quantity || inquiry.contactNumber) {
+                const details = document.createElement("p");
+                details.className = "inquiry-history-meta";
+                details.textContent = [
+                    inquiry.quantity && `Quantity: ${inquiry.quantity}`,
+                    inquiry.contactNumber && `Contact: ${inquiry.contactNumber}`
+                ].filter(Boolean).join(" · ");
+                card.appendChild(details);
+            }
+
+            if (inquiry.status === "Cancelled") {
+                const reason = document.createElement("p");
+                reason.className = "cancellation-info";
+                reason.textContent = `Cancellation reason: ${inquiry.cancellationReason || "Not provided"}`;
+                card.appendChild(reason);
+            }
+
+            if (["New", "In Progress"].includes(inquiry.status)) {
+                const cancelButton = document.createElement("button");
+                cancelButton.type = "button";
+                cancelButton.className = "btn btn-danger inquiry-cancel";
+                cancelButton.textContent = "Cancel Inquiry";
+                cancelButton.addEventListener("click", () => {
+                    cancelInquiryId = inquiry._id;
+                    reasonInput.value = "";
+                    cancelNote.textContent = "";
+                    if (typeof dialog.showModal === "function") dialog.showModal();
+                    else dialog.removeAttribute("hidden");
+                });
+                card.appendChild(cancelButton);
+            }
             inquiriesList.appendChild(card);
         }
     };
+
+    document.getElementById("cancel-inquiry-close").addEventListener("click", () => {
+        if (typeof dialog.close === "function") dialog.close();
+    });
+    dialog.addEventListener("close", () => {
+        cancelInquiryId = null;
+        reasonInput.value = "";
+    });
+    cancelForm.addEventListener("submit", async (event) => {
+        event.preventDefault();
+        const reason = reasonInput.value.trim();
+        if (!reason) {
+            cancelNote.textContent = "Please provide a cancellation reason.";
+            return;
+        }
+        if (!cancelInquiryId || cancelling) return;
+
+        cancelling = true;
+        confirmButton.disabled = true;
+        confirmButton.textContent = "Cancelling...";
+        cancelNote.textContent = "";
+        try {
+            const result = await apiRequest(`/inquiries/${encodeURIComponent(cancelInquiryId)}/cancel`, {
+                method: "PATCH",
+                body: JSON.stringify({ cancellationReason: reason })
+            });
+            const changedIndex = inquiryCache.findIndex((inquiry) => inquiry._id === result.inquiry._id);
+            if (changedIndex !== -1) {
+                inquiryCache[changedIndex] = result.inquiry;
+                renderInquiries(inquiryCache);
+            }
+            note.textContent = result.message || "Inquiry cancelled successfully.";
+            note.classList.remove("error");
+            note.classList.add("success");
+            if (typeof dialog.close === "function") dialog.close();
+
+            try {
+                const current = await apiRequest("/inquiries/mine");
+                renderInquiries(current);
+                note.textContent = result.message || "Inquiry cancelled successfully.";
+            } catch (refreshError) {
+                console.error("Inquiry was cancelled, but the list refresh failed:", refreshError);
+                note.textContent = "Inquiry cancelled successfully. Your updated status is shown, but the list could not be refreshed.";
+            }
+        } catch (error) {
+            cancelNote.textContent = error.message || "Unable to cancel the inquiry.";
+            cancelNote.classList.add("error");
+        } finally {
+            cancelling = false;
+            confirmButton.disabled = false;
+            confirmButton.textContent = "Confirm Cancellation";
+        }
+    });
 
     if (!getAuthToken()) {
         window.location.replace(loginTarget);
